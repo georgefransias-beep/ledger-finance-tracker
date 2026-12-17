@@ -54,3 +54,6 @@ export const CATEGORY_COLORS = {
 };
 
 export const colorFor = (category) => CATEGORY_COLORS[category] || "#8A8F98";
+
+// Budgets keep a fixed category for colors and spending totals, but the shown name is editable.
+export const budgetName = (budget) => budget?.displayName || budget?.category || "";

@@ -5,8 +5,9 @@ import Layout from "./Layout.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import Overview from "./pages/Overview.jsx";
 import Transactions from "./pages/Transactions.jsx";
+import Statistics from "./pages/Statistics.jsx";
 import Budgets from "./pages/Budgets.jsx";
-import Reports from "./pages/Reports.jsx";
+import Settings from "./pages/Settings.jsx";
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -24,8 +25,9 @@ export default function App() {
       <Route element={<RequireAuth><ShellProvider><Layout /></ShellProvider></RequireAuth>}>
         <Route index element={<Overview />} />
         <Route path="transactions" element={<Transactions />} />
+        <Route path="statistics" element={<Statistics />} />
         <Route path="budgets" element={<Budgets />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

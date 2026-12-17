@@ -26,7 +26,7 @@ export function ShellProvider({ children }) {
     toastMsg,
     form,
     openTransaction: (type = "EXPENSE", item = null) => setForm({ kind: "tx", type, item }),
-    openBudget: (item = null) => setForm({ kind: "budget", item }),
+    openBudget: (item = null, category = null) => setForm({ kind: "budget", item, category }),
     closeForm: () => setForm(null)
   }), [version, refresh, notify, toastMsg, form]);
 

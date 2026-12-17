@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/budgets")
@@ -25,11 +26,13 @@ public class BudgetController {
 
     public record BudgetRequest(
             @NotBlank(message = "Choose a category.") String category,
+            @Size(max = 60, message = "Keep the budget name under 60 characters.") String displayName,
             @NotNull @Positive(message = "Enter a limit greater than zero.") Long monthlyLimit) {}
 
     public record BudgetView(
             String id,
             String category,
+            String displayName,
             long monthlyLimit,
             long spent,
             long remaining,
@@ -67,6 +70,7 @@ public class BudgetController {
             return new BudgetView(
                     b.getId(),
                     b.getCategory(),
+                    b.getDisplayName(),
                     limit,
                     spent,
                     Math.max(0, limit - spent),
@@ -91,7 +95,7 @@ public class BudgetController {
         }
 
         Budget b = budgets.save(
-                new Budget(userId, req.category(), req.monthlyLimit())
+                new Budget(userId, req.category(), displayName(req), req.monthlyLimit())
         );
 
         return list(userId).stream()
@@ -119,7 +123,7 @@ public class BudgetController {
                     );
                 });
 
-        b.update(req.category(), req.monthlyLimit());
+        b.update(req.category(), displayName(req), req.monthlyLimit());
 
         budgets.save(b);
 
@@ -153,5 +157,11 @@ public class BudgetController {
                     "Budgets can only be set for expense categories."
             );
         }
+    }
+
+    private static String displayName(BudgetRequest req) {
+        String name = req.displayName();
+        if (name == null || name.isBlank()) return req.category();
+        return name.trim();
     }
 }

@@ -60,7 +60,7 @@ export function TransactionForm({ type: startType, item, onClose }) {
     }
   };
 
-  const heading = editing ? "Edit transaction" : type === "INCOME" ? "Add income" : "Add expense";
+  const heading = editing ? "Edit transaction" : "Add transaction";
 
   return (
     <Modal title={heading} subtitle="Record an income or expense to keep your finances up to date." onClose={onClose}>
@@ -120,12 +120,13 @@ export function TransactionForm({ type: startType, item, onClose }) {
   );
 }
 
-export function BudgetForm({ item, onClose }) {
+export function BudgetForm({ item, category: presetCategory, onClose }) {
   const shell = useShell();
   const editing = Boolean(item);
   // Categories used by other budgets are hidden when creating or editing.
   const [used, setUsed] = useState(null);
-  const [category, setCategory] = useState(item?.category ?? "");
+  const [category, setCategory] = useState(item?.category ?? presetCategory ?? "");
+  const [name, setName] = useState(item?.displayName || item?.category || presetCategory || "");
 
   const available = used === null
     ? (editing ? [item.category] : CATEGORIES.EXPENSE)
@@ -143,12 +144,18 @@ export function BudgetForm({ item, onClose }) {
         setUsed(taken);
 
         if (!editing) {
-          const first = CATEGORIES.EXPENSE.find((c) => !taken.includes(c));
+          const first = presetCategory ?? CATEGORIES.EXPENSE.find((c) => !taken.includes(c));
           setCategory(first ?? "");
+          setName(first === "Other" ? "" : first ?? "");
         }
       })
       .catch(() => setUsed([]));
-  }, [editing, item?.id]);
+  }, [editing, item?.id, presetCategory]);
+
+  const chooseCategory = (next) => {
+    setCategory(next);
+    setName(next === "Other" ? "" : next);
+  };
 
   const [limit, setLimit] = useState(item ? groupDigits(String(item.monthlyLimit)) : "");
   const [errors, setErrors] = useState({});
@@ -158,11 +165,12 @@ export function BudgetForm({ item, onClose }) {
     e.preventDefault();
     const local = {};
     if (!category) local.category = "Every expense category already has a budget.";
+    if (!name.trim()) local.name = "Give this budget a name.";
     if (!Number(digitsOnly(limit))) local.monthlyLimit = "Enter a limit greater than zero.";
     setErrors(local);
     if (Object.keys(local).length) return;
 
-    const body = { category, monthlyLimit: Number(digitsOnly(limit)) };
+    const body = { category, displayName: name.trim(), monthlyLimit: Number(digitsOnly(limit)) };
     setSaving(true);
     try {
       if (editing) await api.updateBudget(item.id, body);
@@ -187,11 +195,21 @@ export function BudgetForm({ item, onClose }) {
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="b-cat">Budget category</label>
-          <select id="b-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select id="b-cat" value={category} onChange={(e) => chooseCategory(e.target.value)}>
             {available.length === 0 && <option value="">All categories have a budget</option>}
             {available.map((c) => <option key={c}>{c}</option>)}
           </select>
+          <div className="hint">Pick the base category; its colour stays even if you rename it.</div>
           {errors.category && <div className="error">{errors.category}</div>}
+        </div>
+
+        <div className="field">
+          <label htmlFor="b-name">Budget name</label>
+          <input id="b-name" value={name} maxLength={60}
+            placeholder={category === "Other" ? "e.g. Pet care" : "e.g. Weekly groceries"}
+            onChange={(e) => setName(e.target.value)} />
+          <div className="hint">Use any name you like. Spending is still tracked under the base category.</div>
+          {errors.name && <div className="error">{errors.name}</div>}
         </div>
 
         <div className="field">
@@ -206,7 +224,7 @@ export function BudgetForm({ item, onClose }) {
 
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary" disabled={saving || !category}>
+          <button type="submit" className="btn btn-primary" disabled={saving || !category || !name.trim()}>
             {saving ? "Saving…" : editing ? "Save changes" : "Create budget"}
           </button>
         </div>
