@@ -1,63 +1,98 @@
 # Ledger — Personal Finance Tracker
 
-A full-stack final project:
+Ledger is a full-stack personal finance tracker for managing income, expenses, and budgets. It provides a React web interface backed by a Spring Boot REST API and MongoDB Atlas.
 
-- **Frontend:** React 18 + Vite + React Router (`frontend/`)
-- **Backend:** Spring Boot 3.4 REST API with Spring Security + JWT (`backend/`)
-- **Database:** PostgreSQL 16
+## Technology Stack
 
-The React app never touches the database. Every read and write goes through the Spring Boot API.
+- **Frontend:** React 18, Vite, and React Router
+- **Backend:** Java 21, Spring Boot 3.4.5, Spring Security, and JWT authentication
+- **Database:** MongoDB Atlas using Spring Data MongoDB
+- **Build tools:** Maven 3.9+ and Node.js 18+
+
+The frontend does not connect directly to MongoDB. All application data is read and written through the Spring Boot API.
 
 ## Features
 
-| Requirement | Where it is met |
+| Feature | Description |
 | --- | --- |
-| Frontend talks to backend | Every screen calls `/api/...` (`frontend/src/api.js`) |
-| User interaction (login) | Register, sign in, sign out, JWT session (`AuthPage.jsx`, `AuthController.java`) |
-| CRUD | Transactions: create, read, update, delete. Budgets: create, read, update, delete |
-| Daily / weekly / monthly / yearly | Period tabs on Overview, Transactions and Reports (`/api/summary?period=`, `/api/transactions?period=`) |
-| Income tracking and money left | Income entries, plus "Money left" = total income − total expenses |
+| Authentication | User registration, login, logout, and JWT-based sessions |
+| Transaction management | Create, view, update, and delete income and expense transactions |
+| Budget management | Create, view, update, and delete budgets |
+| Reporting periods | View data by daily, weekly, monthly, or yearly periods |
+| Financial summary | View income, expenses, category breakdowns, charts, and money left |
+| User data separation | Transactions and budgets are associated with the signed-in user |
 
-### API
+## API Endpoints
 
-| Method | Path | Notes |
+All endpoints are served by the Spring Boot backend under `/api`.
+
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| POST | `/api/auth/register` | `{name, email, password}` → token + user |
-| POST | `/api/auth/login` | `{email, password}` → token + user |
-| GET | `/api/auth/me` | Current user (needs token) |
-| GET | `/api/transactions?period=&type=&q=` | `period`: all, daily, weekly, monthly, yearly |
-| POST | `/api/transactions` | Create |
-| PUT | `/api/transactions/{id}` | Update |
-| DELETE | `/api/transactions/{id}` | Delete |
-| GET | `/api/budgets` | Includes spent this month and % used |
-| POST / PUT / DELETE | `/api/budgets[/{id}]` | Create, update, delete |
-| GET | `/api/summary?period=` | Totals, category breakdown, chart series, money left |
-| POST | `/api/demo/reset` | Restores the sample data |
+| POST | `/api/auth/register` | Register a user with name, email, and password |
+| POST | `/api/auth/login` | Sign in and receive a JWT |
+| GET | `/api/auth/me` | Get the current signed-in user (requires token) |
+| GET | `/api/transactions?period=&type=&q=` | List and filter transactions |
+| POST | `/api/transactions` | Create a transaction |
+| PUT | `/api/transactions/{id}` | Update a transaction |
+| DELETE | `/api/transactions/{id}` | Delete a transaction |
+| GET | `/api/budgets` | List budgets, including spending progress |
+| POST | `/api/budgets` | Create a budget |
+| PUT | `/api/budgets/{id}` | Update a budget |
+| DELETE | `/api/budgets/{id}` | Delete a budget |
+| GET | `/api/summary?period=` | Get totals, category breakdowns, chart data, and money left |
+| POST | `/api/demo/reset` | Reset the signed-in user's sample data |
 
-Every transaction and budget belongs to the signed-in user. Other users' records return 404.
+Supported transaction summary periods are `all`, `daily`, `weekly`, `monthly`, and `yearly`.
 
-## Run it locally
+## Run Locally
 
-You need: **Java 21**, **Maven 3.9+**, **Node 18+**, and **Docker** (or a local PostgreSQL).
+### Prerequisites
 
-### 1. Start the database
+- Java 21
+- Maven 3.9 or newer
+- Node.js 18 or newer, with npm
+- A MongoDB Atlas account and database
 
-```bash
-docker compose up -d
-```
+### 1. Configure MongoDB Atlas
 
-This starts PostgreSQL on port 5432 with database `ledger`, user `ledger`, password `ledger`. The tables are created automatically on first start.
+1. Create a MongoDB deployment in MongoDB Atlas.
+2. Create a database user with permission to read and write to the application database.
+3. Add your current IP address to the Atlas Network Access allowlist.
+4. Copy the connection string from Atlas.
 
-### 2. Start the backend
+The backend reads the MongoDB connection string from the `MONGODB_URI` environment variable. Replace the placeholders in the connection string with your own Atlas username, password, cluster address, and database name. Do not commit database credentials to GitHub.
+
+### 2. Start the Backend
+
+From the repository root, open a terminal and run:
 
 ```bash
 cd backend
+```
+
+Set the environment variables before starting the application.
+
+**Windows PowerShell:**
+
+```powershell
+$env:MONGODB_URI="mongodb+srv://<username>:<password>@<cluster-url>/<database-name>?retryWrites=true&w=majority"
+$env:JWT_SECRET="replace-this-with-a-long-random-secret-at-least-32-characters"
 mvn spring-boot:run
 ```
 
-The API runs on http://localhost:8080. For production, set `JWT_SECRET` (at least 32 characters) and the `DB_*` variables.
+**macOS / Linux:**
 
-### 3. Start the frontend
+```bash
+export MONGODB_URI="mongodb+srv://<username>:<password>@<cluster-url>/<database-name>?retryWrites=true&w=majority"
+export JWT_SECRET="replace-this-with-a-long-random-secret-at-least-32-characters"
+mvn spring-boot:run
+```
+
+The API runs on `http://localhost:8080` by default. The application also reads `PORT` for the server port.
+
+### 3. Start the Frontend
+
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend
@@ -65,39 +100,53 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, create an account, and the sample data loads automatically. The Vite dev server forwards `/api` to the backend.
+Open the local URL printed by Vite (normally `http://localhost:5173`). Register an account to start using the application.
 
-## Project layout
+## Environment Variables
 
+The backend uses the following environment variables:
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `MONGODB_URI` | MongoDB Atlas connection string | Required |
+| `PORT` | Backend server port | `8080` |
+| `JWT_SECRET` | Secret used to sign JWT tokens | Development fallback in local configuration; set a strong secret outside local development |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173,http://localhost:4173` |
+
+For deployment, configure these variables in the backend hosting provider's environment settings. Use the MongoDB Atlas connection string as `MONGODB_URI`, set a strong private `JWT_SECRET`, and configure `CORS_ORIGINS` to include the deployed frontend origin. Set `PORT` as required by the hosting platform.
+
+Never publish real connection strings, passwords, or JWT secrets in the repository.
+
+## Project Structure
+
+```text
+ledger-finance-tracker/
+├── backend/
+│   ├── src/main/java/com/ledger/   Spring Boot application source
+│   ├── src/main/resources/
+│   │   └── application.properties  MongoDB and application configuration
+│   ├── Dockerfile                  Backend container build
+│   └── pom.xml                     Maven dependencies
+└── frontend/
+    ├── src/
+    │   ├── pages/                  Application pages
+    │   ├── api.js                  API request wrapper
+    │   └── auth.jsx                Authentication/session handling
+    └── package.json                Frontend dependencies and scripts
 ```
-ledger/
-├── backend/            Spring Boot API
-│   └── src/main/java/com/ledger/
-│       ├── auth/           register, login, me
-│       ├── security/       JWT service and filter
-│       ├── config/         security and CORS
-│       ├── transaction/    entity, repository, CRUD controller
-│       ├── budget/         entity, repository, CRUD controller
-│       ├── summary/        totals and chart data
-│       ├── common/         periods, categories, sample data, error handling
-│       └── user/           user entity
-├── frontend/           React app
-│   └── src/
-│       ├── pages/          Overview, Transactions, Budgets, Reports, Login/Register
-│       ├── forms.jsx       add/edit transaction and budget modals
-│       ├── api.js          fetch wrapper for the API
-│       └── auth.jsx        session handling
-└── docker-compose.yml  PostgreSQL
-```
 
-## Configuration
+## Deployment
 
-Backend (environment variables, all optional for local development):
+The frontend and backend are deployed separately.
 
-| Variable | Default |
-| --- | --- |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/ledger` |
-| `DB_USER` / `DB_PASSWORD` | `ledger` / `ledger` |
-| `JWT_SECRET` | development value (change it) |
-| `CORS_ORIGINS` | `http://localhost:5173,http://localhost:4173` |
-| `PORT` | `8080` |
+- **Frontend:** Deploy the `frontend/` application to Vercel (or another static frontend host).
+- **Backend:** Deploy the Spring Boot application from `backend/` to a Java/container hosting provider such as Render.
+- **Database:** Use MongoDB Atlas as the hosted database.
+
+Make sure the frontend sends API requests to the deployed backend, the backend has the correct `MONGODB_URI`, and the backend CORS configuration allows the deployed frontend domain.
+
+## Notes
+
+- MongoDB Atlas stores the application's persistent data. The previous PostgreSQL and local Docker database instructions no longer apply to this version.
+- The frontend communicates with the backend through HTTP API requests.
+- Keep secrets in environment variables or the hosting provider's secret configuration, not in source control.
